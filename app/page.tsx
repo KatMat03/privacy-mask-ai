@@ -1,65 +1,603 @@
-import Image from "next/image";
+"use client";
+
+import { useState } from "react";
 
 export default function Home() {
+
+  const [text, setText] = useState("");
+  const [protectedText, setProtectedText] = useState("");
+  const [found, setFound] = useState<string[]>([]);
+  const [aiResult, setAiResult] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [score, setScore] = useState(0);
+
+
+
+  function protectData() {
+
+    let result = text;
+    let detected: string[] = [];
+
+
+
+    // EMAIL
+
+    const emailRegex =
+      /([a-zA-Z0-9._%+-]+)@([a-zA-Z0-9.-]+\.[a-zA-Z]+)/g;
+
+
+    if (emailRegex.test(result)) {
+
+      detected.push("📧 Email address");
+
+    }
+
+
+    result = result.replace(
+      emailRegex,
+      "[EMAIL]"
+    );
+
+
+
+
+    // PESEL / PERSONAL ID
+
+    const idRegex = /\b\d{11}\b/g;
+
+
+    if (idRegex.test(result)) {
+
+      detected.push("🪪 Personal ID number");
+
+    }
+
+
+    result = result.replace(
+      idRegex,
+      "[PERSONAL_ID]"
+    );
+
+
+
+
+
+    // PHONE
+
+    const phoneRegex = /\b\d{9}\b/g;
+
+
+    if (phoneRegex.test(result)) {
+
+      detected.push("📱 Phone number");
+
+    }
+
+
+    result = result.replace(
+      phoneRegex,
+      "[PHONE]"
+    );
+
+
+
+
+
+    // NAME
+
+    const nameRegex =
+      /\b[A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+ [A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+\b/g;
+
+
+
+    if (nameRegex.test(result)) {
+
+      detected.push("👤 Person name");
+
+    }
+
+
+    result = result.replace(
+      nameRegex,
+      "[PERSON]"
+    );
+
+
+
+
+
+    // PRIVACY SCORE
+
+    let privacyScore = 100;
+
+
+
+    detected.forEach(item => {
+
+
+      if(item.includes("Personal ID")) {
+
+        privacyScore -= 25;
+
+      }
+
+
+      if(item.includes("Email")) {
+
+        privacyScore -= 10;
+
+      }
+
+
+      if(item.includes("Phone")) {
+
+        privacyScore -= 10;
+
+      }
+
+
+      if(item.includes("Person name")) {
+
+        privacyScore -= 5;
+
+      }
+
+
+    });
+
+
+
+    // bonus za anonimizację
+
+    privacyScore += 20;
+
+
+
+    if(privacyScore > 100){
+
+      privacyScore = 100;
+
+    }
+
+
+    if(privacyScore < 0){
+
+      privacyScore = 0;
+
+    }
+
+
+
+
+
+    setFound(detected);
+
+    setProtectedText(result);
+
+    setScore(privacyScore);
+
+  }
+
+
+
+
+
+
+  async function analyzeAI(){
+
+
+    setLoading(true);
+
+    setAiResult("");
+
+
+
+    const response = await fetch(
+      "/api/analyze",
+      {
+
+        method:"POST",
+
+        headers:{
+          "Content-Type":"application/json"
+        },
+
+        body: JSON.stringify({
+
+          text: protectedText
+
+        })
+
+      }
+    );
+
+
+
+    const data = await response.json();
+
+
+
+    setAiResult(
+      data.result || data.error
+    );
+
+
+    setLoading(false);
+
+
+  }
+
+
+
+
+
+
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+
+    <main className="
+      min-h-screen
+      bg-gradient-to-br
+      from-slate-900
+      to-slate-700
+      p-10
+      text-black
+    ">
+
+
+
+      <div className="
+        max-w-4xl
+        mx-auto
+        bg-white
+        rounded-2xl
+        shadow-xl
+        p-8
+      ">
+
+
+
+        <h1 className="
+          text-4xl
+          font-bold
+        ">
+          🔒 Privacy Mask AI
+        </h1>
+
+
+
+        <p className="
+          mt-3
+          text-gray-700
+        ">
+          AI-powered privacy protection that analyzes sensitive data without exposing original information.
+        </p>
+
+
+
+
+        <textarea
+
+          className="
+            mt-6
+            w-full
+            h-48
+            border
+            rounded-xl
+            p-4
+          "
+
+          placeholder="
+          Paste private information here...
+          "
+
+          value={text}
+
+          onChange={(e)=>setText(e.target.value)}
+
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+
+
+
+
+
+        <button
+
+          onClick={protectData}
+
+          className="
+            mt-4
+            bg-black
+            text-white
+            px-6
+            py-3
+            rounded-xl
+          "
+
+        >
+
+          🛡 Protect Data
+
+        </button>
+
+
+
+
+
+
+
+        {found.length > 0 && (
+
+          <div className="
+            mt-6
+            bg-red-50
+            border
+            rounded-xl
+            p-5
+          ">
+
+
+            <h2 className="font-bold text-xl">
+
+              ⚠ Detected sensitive information
+
+            </h2>
+
+
+
+            <ul className="list-disc ml-6">
+
+              {found.map(item=>(
+
+                <li key={item}>
+                  {item}
+                </li>
+
+              ))}
+
+            </ul>
+
+
+          </div>
+
+        )}
+
+
+
+
+
+
+
+        {protectedText && (
+
+          <>
+
+
+          <h2 className="
+            text-2xl
+            font-bold
+            mt-8
+          ">
+
+            🔐 Anonymous data sent to AI
+
+          </h2>
+
+
+
+
+          <div className="
+            mt-3
+            bg-gray-100
+            border
+            rounded-xl
+            p-4
+          ">
+
+            {protectedText}
+
+          </div>
+
+
+
+
+
+
+          <div className="
+            mt-6
+            bg-green-50
+            border
+            rounded-xl
+            p-5
+          ">
+
+
+
+            <h2 className="font-bold text-xl">
+
+              🛡 Privacy Score
+
+            </h2>
+
+
+
+            <p className="
+              text-4xl
+              font-bold
+              mt-2
+            ">
+
+              {score}/100
+
+            </p>
+
+
+
+            <p className="mt-2">
+
+              🟢 Safe processing mode enabled
+
+            </p>
+
+
+          </div>
+
+
+
+
+
+
+          <button
+
+            onClick={analyzeAI}
+
+            className="
+              mt-5
+              bg-blue-600
+              text-white
+              px-6
+              py-3
+              rounded-xl
+            "
+
+          >
+
+            🤖 Analyze with AI
+
+          </button>
+
+
+
+          </>
+
+        )}
+
+
+
+
+
+
+
+        {loading && (
+
+          <p className="mt-5">
+
+            🤖 AI analyzing anonymized data...
+
           </p>
+
+        )}
+
+
+
+
+
+
+
+        {aiResult && (
+
+          <div className="
+            mt-6
+            bg-blue-50
+            border
+            rounded-xl
+            p-5
+            whitespace-pre-wrap
+          ">
+
+
+
+            <h2 className="
+              text-xl
+              font-bold
+            ">
+
+              🤖 AI Privacy Report
+
+            </h2>
+
+
+
+            <p className="mt-3">
+
+              {aiResult}
+
+            </p>
+
+
+          </div>
+
+        )}
+
+
+
+
+
+
+
+        <div className="
+          mt-8
+          bg-purple-50
+          border
+          rounded-xl
+          p-5
+        ">
+
+
+
+          <h2 className="
+            text-xl
+            font-bold
+          ">
+
+            🔐 Privacy Architecture
+
+          </h2>
+
+
+
+
+          <ol className="
+            list-decimal
+            ml-6
+            mt-3
+          ">
+
+
+            <li>
+              Sensitive information detected locally
+            </li>
+
+
+            <li>
+              Personal data replaced with anonymous placeholders
+            </li>
+
+
+            <li>
+              AI receives only anonymized information
+            </li>
+
+
+            <li>
+              Original information never leaves the device
+            </li>
+
+
+          </ol>
+
+
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+
+
+
+
+
+      </div>
+
+
+    </main>
+
   );
+
 }
